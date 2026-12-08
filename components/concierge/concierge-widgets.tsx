@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { track } from "@/lib/analytics";
+import { getBotCheckToken } from "@/lib/bot-check-client";
 import type { ConciergeWidget } from "@/lib/concierge/types";
 
 /**
@@ -19,7 +20,10 @@ function usePay(body: unknown, refId: string, endpoint: "/api/checkout" | "/api/
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        // Free previews need the bot check token (when it's switched on).
+        body: JSON.stringify(
+          endpoint === "/api/preview" ? { ...(body as object), botToken: await getBotCheckToken() } : body,
+        ),
       });
       const data: { url?: string; error?: string } = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) throw new Error(data.error ?? "Checkout didn't open. Try again.");

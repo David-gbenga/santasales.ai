@@ -58,22 +58,124 @@ export async function markOrderPaid(session: Stripe.Checkout.Session, paidAt: Da
   if (readError) throw new Error(`Reading order failed: ${readError.message}`);
   if (existing?.status === "refunded") return;
 
-  const { error } = await db.from("orders").upsert(
-    {
-      stripe_session_id: session.id,
-      email: session.customer_details?.email ?? null,
-      kind: metadata.kind,
-      product_id: metadata.kind === "product" ? metadata.product_id : null,
-      generation_id: metadata.kind === "product" ? null : metadata.generation_id,
-      amount_pence: session.amount_total ?? 0,
-      tax_pence: session.total_details?.amount_tax ?? 0,
-      currency: session.currency ?? "gbp",
-      status: "paid",
-      paid_at: paidAt.toISOString(),
-    },
-    { onConflict: "stripe_session_id" },
-  );
+  const row = {
+    stripe_session_id: session.id,
+    email: session.customer_details?.email ?? null,
+    kind: metadata.kind,
+    product_id: metadata.kind === "product" ? metadata.product_id : null,
+    generation_id: metadata.kind === "product" ? null : metadata.generation_id,
+    amount_pence: session.amount_total ?? 0,
+    tax_pence: session.total_details?.amount_tax ?? 0,
+    currency: session.currency ?? "gbp",
+    status: "paid" as const,
+    paid_at: paidAt.toISOString(),
+  };
+  let { error } = await db.from("orders").upsert(row, { onConflict: "stripe_session_id" });
+
+  // A card or song can only have one order. A clash means this payment came
+  // from an older checkout for the same item (e.g. a second browser tab).
+  if (error?.code === "23505" && row.generation_id) {
+    if ((await resolveDuplicateCheckout(session, row.generation_id)) === "refunded") return;
+    ({ error } = await db.from("orders").upsert(row, { onConflict: "stripe_session_id" }));
+  }
   if (error) throw new Error(`Marking order paid failed: ${error.message}`);
+}
+
+/**
+ * Another order already exists for the item this session paid for.
+ * - Only pending (a newer, unpaid checkout): the payment we received wins.
+ *   The pending order is removed and its checkout page closed.
+ * - Already paid: this is a second payment for the same item, so it is
+ *   refunded in full automatically; the customer keeps the first.
+ */
+async function resolveDuplicateCheckout(
+  session: Stripe.Checkout.Session,
+  generationId: string,
+): Promise<"replaced" | "refunded"> {
+  const db = createAdminClient();
+  const { data: other, error } = await db
+    .from("orders")
+    .select("id, status, stripe_session_id")
+    .eq("generation_id", generationId)
+    .neq("stripe_session_id", session.id)
+    .maybeSingle<{ id: string; status: OrderStatus; stripe_session_id: string }>();
+  if (error) throw new Error(`Reading clashing order failed: ${error.message}`);
+
+  if (!other || other.status === "pending") {
+    if (other) {
+      await expireCheckout(other.stripe_session_id);
+      const { error: deleteError } = await db.from("orders").delete().eq("id", other.id).eq("status", "pending");
+      if (deleteError) throw new Error(`Replacing pending order failed: ${deleteError.message}`);
+    }
+    return "replaced";
+  }
+
+  const paymentIntent =
+    typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+  if (paymentIntent) {
+    await getStripe().refunds.create(
+      { payment_intent: paymentIntent, reason: "duplicate", metadata: { generation_id: generationId } },
+      { idempotencyKey: `duplicate-${session.id}` },
+    );
+  }
+  console.error("[orders] second payment for one item refunded automatically", session.id);
+  return "refunded";
+}
+
+/** Closes a Stripe Checkout page if it's still open. Never throws. */
+async function expireCheckout(sessionId: string): Promise<void> {
+  if (sessionId.startsWith("premium:")) return;
+  try {
+    const s = await getStripe().checkout.sessions.retrieve(sessionId);
+    if (s.status === "open") await getStripe().checkout.sessions.expire(sessionId);
+  } catch (err) {
+    console.warn("[orders] couldn't close checkout", sessionId, err instanceof Error ? err.message : err);
+  }
+}
+
+/**
+ * Before a new checkout for an item, closes earlier unfinished checkouts and
+ * removes their pending orders, so nobody can pay twice or pay on a page whose
+ * order no longer exists. Returns "completing" when an earlier checkout has
+ * already been paid and its webhook is on the way.
+ */
+export async function closePendingCheckouts(generationIds: string[]): Promise<"ok" | "completing"> {
+  if (!generationIds.length) return "ok";
+  const db = createAdminClient();
+  const { data: pending, error } = await db
+    .from("orders")
+    .select("id, stripe_session_id")
+    .in("generation_id", generationIds)
+    .eq("status", "pending");
+  if (error) throw new Error(`Reading pending orders failed: ${error.message}`);
+
+  const stripe = getStripe();
+  for (const order of pending ?? []) {
+    let status: Stripe.Checkout.Session.Status | null = null;
+    try {
+      status = (await stripe.checkout.sessions.retrieve(order.stripe_session_id)).status;
+    } catch {
+      status = null; // unknown to Stripe in this mode: just remove the row
+    }
+    if (status === "complete") return "completing";
+    if (status === "open") {
+      try {
+        await stripe.checkout.sessions.expire(order.stripe_session_id);
+      } catch {
+        // It may have completed this very moment: check once more.
+        const again = await stripe.checkout.sessions.retrieve(order.stripe_session_id);
+        if (again.status === "complete") return "completing";
+      }
+    }
+  }
+
+  const { error: deleteError } = await db
+    .from("orders")
+    .delete()
+    .in("generation_id", generationIds)
+    .eq("status", "pending");
+  if (deleteError) throw new Error(`Replacing old checkout failed: ${deleteError.message}`);
+  return "ok";
 }
 
 /**

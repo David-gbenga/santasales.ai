@@ -72,10 +72,18 @@ export default function PrivacyPage() {
             useful).
           </li>
           <li>
-            <strong>Abuse limits</strong>: to cap free previews and chat messages, we store a
-            scrambled code made from your IP address that changes every day and can&rsquo;t be
-            turned back into the address (legitimate interests: keeping the service fair and
-            affordable).
+            <strong>Abuse limits</strong>: to cap free previews and chat messages, we store
+            scrambled codes made from your IP address and its network that change every day and
+            can&rsquo;t be turned back into the address (legitimate interests: keeping the service
+            fair and affordable).
+            {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && (
+              <>
+                {" "}
+                When you start a free preview, Cloudflare Turnstile checks your browser to stop
+                automated abuse; Cloudflare processes technical details such as your IP address
+                for this.
+              </>
+            )}
           </li>
           <li>
             <strong>Signing in</strong>: if you have an account (and for shop admins), a strictly

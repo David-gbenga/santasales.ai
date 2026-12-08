@@ -4,7 +4,7 @@ import { currentCustomer } from "@/lib/account";
 import { getAddonsFor } from "@/lib/addons";
 import { siteUrl } from "@/lib/env";
 import { OCCASIONS, toOccasion } from "@/lib/occasions";
-import { createPendingOrder } from "@/lib/orders";
+import { closePendingCheckouts, createPendingOrder } from "@/lib/orders";
 import { claimPremium, createPremiumOrder, releasePremium } from "@/lib/premium";
 import {
   CARD_PRICE_PENCE,
@@ -165,12 +165,10 @@ async function checkoutPreview(generationId: string, origin: string): Promise<Ch
   }
   if (!g.output_text) return { error: "Your preview is still being written.", status: 409 };
 
-  const { error: deleteError } = await db
-    .from("orders")
-    .delete()
-    .eq("generation_id", g.id)
-    .eq("status", "pending");
-  if (deleteError) throw new Error(`Replacing old checkout failed: ${deleteError.message}`);
+  // Close any earlier checkout for this item first, so it can't be paid twice.
+  if ((await closePendingCheckouts([g.id])) === "completing") {
+    return { error: "Your payment is going through. Refresh this page in a few seconds.", status: 409 };
+  }
 
   const recipientName = g.input?.recipientName ?? "them";
   const studioPath = `/${g.kind === "card" ? "cards" : "lyrics"}/${g.id}`;
@@ -257,6 +255,25 @@ async function checkoutAddon(
   const existing = await getAddonsFor(parent.id);
   if (existing[request.kind]?.order?.status === "paid") {
     return { error: "You've already added this. Scroll down to play it.", status: 409 };
+  }
+
+  // Close earlier unfinished checkouts for this add-on, then drop their unpaid
+  // rows, so a second tab can't take a second payment for the same greeting.
+  const { data: earlier, error: earlierError } = await db
+    .from("generations")
+    .select("id, orders(status)")
+    .eq("parent_id", parent.id)
+    .eq("kind", request.kind);
+  if (earlierError) throw new Error(`Reading earlier add-ons failed: ${earlierError.message}`);
+  const unpaid = (earlier ?? [])
+    .filter((a) => !(a.orders as { status: string }[]).some((o) => o.status !== "pending"))
+    .map((a) => a.id as string);
+  if ((await closePendingCheckouts(unpaid)) === "completing") {
+    return { error: "Your payment is going through. Refresh this page in a few seconds.", status: 409 };
+  }
+  if (unpaid.length) {
+    const { error: dropError } = await db.from("generations").delete().in("id", unpaid);
+    if (dropError) throw new Error(`Removing unpaid add-ons failed: ${dropError.message}`);
   }
 
   const studio = `${origin}/${parent.kind === "card" ? "cards" : "lyrics"}/${parent.id}`;

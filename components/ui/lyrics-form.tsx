@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { getBotCheckToken } from "@/lib/bot-check-client";
 import { useId, useState, type FormEvent } from "react";
 import { AnonymousField, OccasionField } from "@/components/ui/occasion-fields";
 import { OwnWordsField } from "@/components/ui/own-words-field";
@@ -108,6 +109,7 @@ export function LyricsForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          botToken: await getBotCheckToken(),
           kind: "lyrics",
           input: {
             musicStyle: form.get("musicStyle"),

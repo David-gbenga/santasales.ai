@@ -246,9 +246,12 @@ export type TrackEvent = z.infer<typeof trackEventSchema>;
 // Free previews
 
 /** Body of POST /api/preview: start a free preview (written before payment). */
+/** Cloudflare Turnstile token from the browser (only used when the bot check is on). */
+const botTokenSchema = z.string().max(2048).optional();
+
 export const previewRequestSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("card"), designSlug: designSlugSchema, input: cardInputSchema }),
-  z.object({ kind: z.literal("lyrics"), input: lyricsInputSchema }),
+  z.object({ kind: z.literal("card"), designSlug: designSlugSchema, input: cardInputSchema, botToken: botTokenSchema }),
+  z.object({ kind: z.literal("lyrics"), input: lyricsInputSchema, botToken: botTokenSchema }),
 ]);
 
 export const previewClipRequestSchema = z.object({ generationId: z.uuid() });

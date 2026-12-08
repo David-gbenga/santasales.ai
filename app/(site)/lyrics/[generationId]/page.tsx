@@ -8,7 +8,7 @@ import { formatPrice } from "@/lib/format";
 import { getLyricsGeneration, rewritesLeft } from "@/lib/generations";
 import { FREE_PREVIEW_REROLLS, songPricePence } from "@/lib/pricing";
 import { orderIdSchema } from "@/lib/validation";
-import { creditLine, defaultGreeting } from "@/lib/occasions";
+import { creditLine, defaultGreeting, visibleSender } from "@/lib/occasions";
 
 export const metadata: Metadata = {
   title: "Your song",
@@ -71,7 +71,7 @@ async function Studio({
       vocal={generation.input.vocal}
       initialFreeRerollsLeft={Math.max(0, FREE_PREVIEW_REROLLS - generation.freeRerolls)}
       recipientName={generation.input.recipientName}
-      senderName={generation.input.senderName}
+      senderName={visibleSender(generation.input) ?? ""}
       credit={creditLine("song", generation.input)}
       initialText={generation.text}
       initialRewritesLeft={rewritesLeft(generation.regenCount)}
@@ -88,7 +88,7 @@ async function Studio({
         orderId={paidOrderId}
         kind="lyrics"
         recipientName={generation.input.recipientName}
-        senderName={generation.input.senderName}
+        senderName={visibleSender(generation.input) ?? ""}
         anonymous={generation.input.anonymous}
         occasion={generation.input.occasion}
         defaultGreeting={defaultGreeting("song", generation.input)}

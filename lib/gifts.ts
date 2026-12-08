@@ -5,8 +5,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { lyricsTextSchema, type LyricsText } from "@/lib/validation";
 import { toOccasion, type Occasion } from "@/lib/occasions";
 
-/** Signed media links on the gift page last an hour; the page itself makes fresh ones each visit. */
-const MEDIA_TTL_SECONDS = 60 * 60;
 
 type OrderRow = {
   id: string;
@@ -116,17 +114,13 @@ type ShareRow = {
   } | null;
 };
 
-async function signed(path: string | null): Promise<string | null> {
-  if (!path) return null;
-  const { data, error } = await createAdminClient()
-    .storage.from("generated")
-    .createSignedUrl(path, MEDIA_TTL_SECONDS);
-  if (error) throw new Error(`Signing ${path} failed: ${error.message}`);
-  return data.signedUrl;
-}
+export type GiftMedia = "card" | "song" | "greeting";
 
-/** Everything the recipient's page shows, or null if the link is unknown, off or refunded. */
-export async function loadGift(token: string): Promise<Gift | null> {
+/** Storage paths of a gift's media. Server-only: these contain private ids. */
+type GiftFiles = Record<GiftMedia, string | null>;
+
+/** Loads a live gift (link on, item finished and paid) with its private storage paths. */
+async function loadGiftRecord(token: string) {
   const { data, error } = await createAdminClient()
     .from("gift_shares")
     .select(
@@ -139,12 +133,35 @@ export async function loadGift(token: string): Promise<Gift | null> {
   if (!data || data.revoked || !g || !g.locked || g.orders[0]?.status !== "paid") return null;
 
   const addons = await getAddonsFor(g.id);
-  const paidAudio = (kind: "song_audio" | "voice_greeting") => {
-    const a = addons[kind];
-    // Audio is only ever recorded after payment (the included sung song is covered by the
-    // song order, already checked above), so a stored recording is safe to show.
-    return a?.audioPath ?? null;
+  // Audio is only ever recorded after payment (the included sung song is covered by the
+  // song order, already checked above), so a stored recording is safe to show.
+  const files: GiftFiles = {
+    card: g.kind === "card" ? g.png_path : null,
+    song: addons.song_audio?.audioPath ?? null,
+    greeting: addons.voice_greeting?.audioPath ?? null,
   };
+  return { share: data, generation: g, files };
+}
+
+/**
+ * The storage path behind one of a gift's media files, for the gift media
+ * route. Null when the gift isn't live or has no such file.
+ */
+export async function giftMediaPath(token: string, media: GiftMedia): Promise<string | null> {
+  const record = await loadGiftRecord(token);
+  return record?.files[media] ?? null;
+}
+
+/**
+ * Everything the recipient's page shows, or null if the link is unknown, off
+ * or refunded. Media is served through /api/gift/<token>/<media>, never by a
+ * storage URL: storage paths contain the card's private id, which would open
+ * the buyer's own card page (and, for anonymous gifts, the sender's name).
+ */
+export async function loadGift(token: string): Promise<Gift | null> {
+  const record = await loadGiftRecord(token);
+  if (!record) return null;
+  const { share: data, generation: g, files } = record;
 
   let lyrics: LyricsText | null = null;
   if (g.kind === "lyrics" && g.output_text) {
@@ -156,11 +173,8 @@ export async function loadGift(token: string): Promise<Gift | null> {
     }
   }
 
-  const [cardImageUrl, songAudioUrl, greetingAudioUrl] = await Promise.all([
-    g.kind === "card" ? signed(g.png_path) : Promise.resolve(null),
-    signed(paidAudio("song_audio")),
-    signed(paidAudio("voice_greeting")),
-  ]);
+  const mediaUrl = (media: GiftMedia) => (files[media] ? `/api/gift/${token}/${media}` : null);
+  const [cardImageUrl, songAudioUrl, greetingAudioUrl] = [mediaUrl("card"), mediaUrl("song"), mediaUrl("greeting")];
 
   return {
     kind: g.kind,

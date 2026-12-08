@@ -10,7 +10,7 @@ import { getCardGeneration, rewritesLeft } from "@/lib/generations";
 import { mediaUrl } from "@/lib/media";
 import { CARD_PRICE_PENCE, FREE_PREVIEW_REROLLS } from "@/lib/pricing";
 import { orderIdSchema } from "@/lib/validation";
-import { defaultGreeting } from "@/lib/occasions";
+import { defaultGreeting, visibleSender } from "@/lib/occasions";
 
 export const metadata: Metadata = {
   title: "Your card",
@@ -76,7 +76,7 @@ async function Studio({
       priceLabel={formatPrice(CARD_PRICE_PENCE)}
       initialFreeRerollsLeft={Math.max(0, FREE_PREVIEW_REROLLS - generation.freeRerolls)}
       recipientName={recipient}
-      senderName={generation.input.senderName}
+      senderName={visibleSender(generation.input) ?? ""}
       anonymous={generation.input.anonymous}
       design={{
         name: design.name,
@@ -98,7 +98,7 @@ async function Studio({
         orderId={paidOrderId}
         kind="card"
         recipientName={recipient}
-        senderName={generation.input.senderName}
+        senderName={visibleSender(generation.input) ?? ""}
         anonymous={generation.input.anonymous}
         occasion={generation.input.occasion}
         defaultGreeting={defaultGreeting("card", generation.input)}

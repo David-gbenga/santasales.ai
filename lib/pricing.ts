@@ -23,6 +23,11 @@ export const MAX_REGENERATIONS = 3;
 export const FREE_PREVIEW_REROLLS = 1;
 /** Free previews per visitor per day, and for everyone together (cost backstop). */
 export const PREVIEW_LIMITS = { visitorPerDay: 5, globalPerDay: 400 } as const;
+/**
+ * Free previews per network per day (an IPv4 /24 or IPv6 /48), so one person
+ * rotating addresses on the same network can't use up the daily total.
+ */
+export const PREVIEW_NETWORK_LIMIT = 15;
 
 /** Voice greeting add-on (placeholder price). */
 export const VOICE_GREETING_PRICE_PENCE = 149;

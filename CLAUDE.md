@@ -85,6 +85,8 @@ ADMIN_EMAILS                 # comma-separated allowlist
 CRON_SECRET
 RESEND_API_KEY               # order emails (thank-you after purchase, Susan resends links); no key = no emails
 EMAIL_FROM                   # optional sender, default "Giftpost <hello@giftpost.co.uk>"
+NEXT_PUBLIC_TURNSTILE_SITE_KEY  # optional: Cloudflare Turnstile bot check on free previews
+TURNSTILE_SECRET_KEY         # optional: with the site key above; no keys = check off
 ```
 
 Keep `.env.example` in sync with this list. Never ask the user to paste key values into chat; tell them which variable to set and where.
