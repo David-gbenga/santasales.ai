@@ -21,28 +21,27 @@ for (const { path, heading } of PAGES) {
   });
 }
 
-test("Premium shows price, renewal and allowance before sign-up", async ({ page }) => {
+test("Premium shows price, no-renewal terms and allowance before sign-up", async ({ page }) => {
   await page.goto("/premium");
   const main = page.locator("main");
   await expect(main).toContainText("£25.00");
-  await expect(main).toContainText("every 30 days");
+  await expect(main).toContainText("for 30 days, paid once");
   await expect(main).toContainText("£225.00");
-  await expect(main).toContainText("once a year, paid upfront");
-  await expect(main).toContainText("Each renews automatically until you cancel.");
+  await expect(main).toContainText("for a year, paid once");
+  await expect(main).toContainText("we never charge your card again automatically");
   await expect(main).toContainText("15 personal songs");
   await expect(main).toContainText("30 personal cards");
   await expect(main).toContainText("10 voice greetings");
-  await expect(page.getByRole("link", { name: "Create an account to subscribe" })).toHaveAttribute("href", "/signup");
+  await expect(page.getByRole("link", { name: "Create an account to join" })).toHaveAttribute("href", "/signup");
   await expect(page.getByRole("link", { name: "Premium terms" })).toHaveAttribute("href", "/terms#premium");
 });
 
-test("terms explain the membership, renewal and cancelling", async ({ page }) => {
+test("terms explain the membership, no renewal and refunds", async ({ page }) => {
   await page.goto("/terms#premium");
   // The id sits on the heading; check the section around it.
   const section = page.locator("section", { has: page.locator("#premium") });
-  await expect(section).toContainText("renews automatically");
-  await expect(section).toContainText("once a year on the yearly plan");
-  await expect(section).toContainText("Cancelling.");
+  await expect(section).toContainText("does not renew automatically");
+  await expect(section).toContainText("Ending and rejoining.");
   await expect(section).toContainText("14-day right to cancel");
 });
 

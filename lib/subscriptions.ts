@@ -196,7 +196,19 @@ async function userIdFor(sub: Stripe.Subscription): Promise<string | null> {
   return data?.user_id ?? null;
 }
 
-export type SyncResult = { row: SubscriptionRow; previous: SubscriptionRow | null } | null;
+/**
+ * Premium never charges a saved card again: every live subscription is set
+ * to end when its paid period ends. Checkout can't create it that way, so
+ * this runs on the first webhook after joining, and again if the customer
+ * presses "Renew" in the billing portal.
+ */
+async function stopAutoRenew(sub: Stripe.Subscription): Promise<Stripe.Subscription> {
+  const live = sub.status === "active" || sub.status === "trialing" || sub.status === "past_due";
+  if (!live || sub.cancel_at_period_end || sub.cancel_at) return sub;
+  return getStripe().subscriptions.update(sub.id, { cancel_at_period_end: true });
+}
+
+export type SyncResult ={ row: SubscriptionRow; previous: SubscriptionRow | null } | null;
 
 /**
  * Re-reads the subscription from Stripe and stores its current state.
@@ -205,7 +217,7 @@ export type SyncResult = { row: SubscriptionRow; previous: SubscriptionRow | nul
  */
 export async function syncSubscription(subscriptionId: string): Promise<SyncResult> {
   const stripe = getStripe();
-  const sub = await stripe.subscriptions.retrieve(subscriptionId);
+  const sub = await stopAutoRenew(await stripe.subscriptions.retrieve(subscriptionId));
   const item = sub.items.data.find((i) => planForLookupKey(i.price.lookup_key)) ?? sub.items.data[0];
   if (!item || !planForLookupKey(item.price.lookup_key)) {
     console.warn("[subscriptions] ignoring a subscription that isn't Premium", sub.id);

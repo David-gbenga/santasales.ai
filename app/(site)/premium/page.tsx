@@ -21,7 +21,7 @@ const yearlySaving = formatPrice(Math.round((365 / PREMIUM_INTERVAL_DAYS) * PREM
 
 export const metadata: Metadata = {
   title: "GiftPost Premium",
-  description: `${price} every ${PREMIUM_INTERVAL_DAYS} days or ${yearlyPrice} a year: ${PREMIUM_ALLOWANCE.song} personal songs, ${PREMIUM_ALLOWANCE.card} cards and ${PREMIUM_ALLOWANCE.voice_greeting} voice greetings. Cancel any time.`,
+  description: `${price} for ${PREMIUM_INTERVAL_DAYS} days or ${yearlyPrice} a year: ${PREMIUM_ALLOWANCE.song} personal songs, ${PREMIUM_ALLOWANCE.card} cards and ${PREMIUM_ALLOWANCE.voice_greeting} voice greetings. Pay once, no automatic renewal.`,
 };
 
 const buttonClass =
@@ -70,18 +70,18 @@ export default function PremiumPage({ searchParams }: PageProps<"/premium">) {
             <li className="rounded-xl border border-line-snow bg-white p-4">
               <p className="text-sm font-semibold uppercase tracking-wide text-ink-muted">{PREMIUM_PLANS.monthly.name}</p>
               <p className="mt-1 font-display text-4xl">{price}</p>
-              <p className="text-ink-muted">every {PREMIUM_INTERVAL_DAYS} days</p>
+              <p className="text-ink-muted">for {PREMIUM_INTERVAL_DAYS} days, paid once</p>
             </li>
             <li className="rounded-xl border-2 border-pine/60 bg-white p-4">
               <p className="text-sm font-semibold uppercase tracking-wide text-pine">{PREMIUM_PLANS.yearly.name}</p>
               <p className="mt-1 font-display text-4xl">{yearlyPrice}</p>
-              <p className="text-ink-muted">once a year, paid upfront</p>
+              <p className="text-ink-muted">for a year, paid once</p>
               <p className="mt-1 text-sm font-medium text-pine">Save {yearlySaving} on a year of monthly</p>
             </li>
           </ul>
           <ul className="mt-5 space-y-2 text-ink-muted">
-            <li>Same benefits on both. Each renews automatically until you cancel.</li>
-            <li>Cancel any time in My account. You keep Premium until the end of the period you&rsquo;ve paid for.</li>
+            <li>Same benefits on both. You pay once, and we never charge your card again automatically.</li>
+            <li>Premium ends when the period you&rsquo;ve paid for runs out. Join again any time after that.</li>
             <li>Payments are handled securely by Stripe.</li>
           </ul>
           <div className="mt-8">
@@ -94,7 +94,7 @@ export default function PremiumPage({ searchParams }: PageProps<"/premium">) {
             <Link href="/terms#premium" className="underline underline-offset-4">
               Premium terms
             </Link>{" "}
-            for renewal, cancellation and refunds.
+            for payment, ending and refunds.
           </p>
         </div>
       </div>
@@ -115,7 +115,7 @@ async function SubscribeAction({ searchParams }: Pick<PageProps<"/premium">, "se
     return (
       <div className="space-y-3">
         <Link href="/signup" className={`${buttonClass} w-full`}>
-          Create an account to subscribe
+          Create an account to join
         </Link>
         <p className="text-center text-ink-muted">
           Already have one?{" "}
@@ -148,7 +148,7 @@ async function SubscribeAction({ searchParams }: Pick<PageProps<"/premium">, "se
       )}
       {!customer.emailConfirmed && (
         <p role="note" className="text-ink-muted">
-          Confirm your email address before subscribing.
+          Confirm your email address before joining.
         </p>
       )}
       <button
@@ -158,7 +158,7 @@ async function SubscribeAction({ searchParams }: Pick<PageProps<"/premium">, "se
         className={`${buttonClass} w-full`}
         disabled={!customer.emailConfirmed}
       >
-        Subscribe monthly: {price} every {PREMIUM_INTERVAL_DAYS} days
+        Join for {PREMIUM_INTERVAL_DAYS} days: {price}
       </button>
       <button
         type="submit"
@@ -167,9 +167,9 @@ async function SubscribeAction({ searchParams }: Pick<PageProps<"/premium">, "se
         className={`${buttonClass} w-full bg-pine hover:bg-pine/90`}
         disabled={!customer.emailConfirmed}
       >
-        Subscribe yearly: {yearlyPrice} a year
+        Join for a year: {yearlyPrice}
       </button>
-      <p className="text-center text-sm text-ink-muted">You&rsquo;ll pay on Stripe&rsquo;s secure page.</p>
+      <p className="text-center text-sm text-ink-muted">One payment on Stripe&rsquo;s secure page. No automatic renewal.</p>
     </form>
   );
 }

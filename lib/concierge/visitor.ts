@@ -58,7 +58,7 @@ export async function loadVisitorContext(): Promise<VisitorContext> {
 
 const STATE_WORDS: Record<MembershipState, string> = {
   active: "Premium member, active",
-  cancelling: "Premium member, cancelled: keeps Premium until the date shown, then it stops",
+  cancelling: "Premium member, active until the date shown, then it stops (Premium never renews automatically)",
   payment_failed: "Premium paused: the last renewal payment failed; they should update their card in My account",
   expired: "Premium has ended; they can rejoin on the Premium page",
 };

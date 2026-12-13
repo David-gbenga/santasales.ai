@@ -232,10 +232,10 @@ export default function TermsPage() {
         <List>
           <li>
             <strong>What you get.</strong> GiftPost Premium costs {formatPrice(PREMIUM_PRICE_PENCE)}{" "}
-            every {PREMIUM_INTERVAL_DAYS} days (monthly plan), or {formatPrice(PREMIUM_YEARLY_PRICE_PENCE)}{" "}
-            paid once a year (yearly plan). Both plans have the same benefits. In each{" "}
+            for {PREMIUM_INTERVAL_DAYS} days (monthly plan), or {formatPrice(PREMIUM_YEARLY_PRICE_PENCE)}{" "}
+            for a year (yearly plan). Both plans have the same benefits. In each{" "}
             {PREMIUM_INTERVAL_DAYS}-day period (on the yearly plan, every {PREMIUM_INTERVAL_DAYS}{" "}
-            days from the day you join or renew) you can
+            days from the day you join) you can
             make up to {PREMIUM_ALLOWANCE.song} personal songs (any length),{" "}
             {PREMIUM_ALLOWANCE.card} personal cards and {PREMIUM_ALLOWANCE.voice_greeting} voice
             greetings on your own cards and songs. Each one comes with the same rewrites, editing
@@ -249,21 +249,19 @@ export default function TermsPage() {
             your own gifts. Sections 6 to 9 apply to everything you make with Premium.
           </li>
           <li>
-            <strong>Payment and renewal.</strong> You pay through Stripe when you join, and your
-            membership <strong>renews automatically</strong> (every {PREMIUM_INTERVAL_DAYS} days on
-            the monthly plan, once a year on the yearly plan) at the same price, charged to the
-            same card, until you cancel. Stripe emails you a receipt
-            for each payment. If we ever change the price, we&rsquo;ll email you at least 30 days
-            before it applies, and you can cancel before then.
+            <strong>Payment, no automatic renewal.</strong> You pay once through Stripe when you
+            join, for {PREMIUM_INTERVAL_DAYS} days (monthly plan) or a year (yearly plan). Your
+            membership <strong>does not renew automatically</strong> and we never charge your card
+            again without you joining again. Stripe emails you a receipt for each payment.
           </li>
           <li>
-            <strong>Cancelling.</strong> You can cancel at any time in{" "}
+            <strong>Ending and rejoining.</strong> Premium ends at the end of the period you&rsquo;ve
+            paid for; the date is shown in{" "}
             <Link href="/account" className="underline underline-offset-4">
               My account
-            </Link>{" "}
-            (&ldquo;Manage or cancel subscription&rdquo;). Your membership then stops renewing and
-            you keep Premium until the end of the period you&rsquo;ve already paid for. We
-            don&rsquo;t refund part-used periods, except as below or where the law requires it.
+            </Link>
+            . To carry on, join again from the Premium page once it has ended. We don&rsquo;t refund
+            part-used periods, except as below or where the law requires it.
           </li>
           <li>
             <strong>Your 14-day right to cancel.</strong> When you join, you ask for Premium to
@@ -271,14 +269,8 @@ export default function TermsPage() {
             us. If you haven&rsquo;t made anything with Premium yet, we refund you in full. If you
             have, we refund the share of your first payment that matches the allowance you
             haven&rsquo;t used (on the yearly plan, counted against the whole year&rsquo;s
-            allowance). To change between monthly and yearly, cancel your current plan and join
-            the other once it ends.
-          </li>
-          <li>
-            <strong>If a payment fails.</strong> Stripe will try your card again over the following
-            days. Premium is paused until a payment succeeds, and we&rsquo;ll email you so you can
-            update your card in My account. If the payment still can&rsquo;t be taken, your
-            membership ends.
+            allowance). To change between monthly and yearly, join the other plan once your
+            current one ends.
           </li>
           <li>
             <strong>When it ends.</strong> Cards and songs you&rsquo;ve already made stay in My

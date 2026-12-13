@@ -23,10 +23,10 @@ export function getStripe(): Stripe {
 }
 
 const CONSENT_TAIL =
-  "until you cancel. Cancel any time in My account; you keep access until the end of the period you've paid for. By subscribing, you ask for immediate access to the service.";
+  "Your card won't be charged again: Premium doesn't renew automatically. To keep Premium after that, join again from the Premium page. By joining, you ask for immediate access to the service.";
 
-/** Shown above the subscribe button: renewal terms and immediate-access consent, per plan. */
+/** Shown above the pay button: one payment, no automatic renewal, immediate-access consent. */
 export const PREMIUM_CONSENT_TEXT = {
-  monthly: `GiftPost Premium renews automatically every 30 days at £25 ${CONSENT_TAIL}`,
-  yearly: `GiftPost Premium yearly renews automatically once a year at £225 ${CONSENT_TAIL} Your allowance resets every 30 days.`,
+  monthly: `One payment of £25 for 30 days of GiftPost Premium. ${CONSENT_TAIL}`,
+  yearly: `One payment of £225 for a year of GiftPost Premium; your allowance resets every 30 days. ${CONSENT_TAIL}`,
 } as const;

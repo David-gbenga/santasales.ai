@@ -2,6 +2,14 @@
 
 Status: **approved, being built** (13 November 2026). Stage A is done (7c13381). Stage B (Stripe subscription, webhook, portal, /premium) is done in test mode (12a100c). Stage C (members use their allowance, creation history, membership revenue in admin) is done (0ddbad2). Stage D (legal text, FAQ, smoke tests, launch checklist) is done. Section 6 lists what the owner must set up before launch.
 
+## Change (13 December 2026): no automatic renewal
+
+The owner decided Premium must never charge a customer's saved card automatically. Each payment buys one period (30 days or a year), then Premium ends and the customer rejoins from /premium.
+
+- Still a Stripe subscription (Checkout can't do otherwise), but `stopAutoRenew` in `lib/subscriptions.ts` sets `cancel_at_period_end` on the first webhook, and again if a customer presses "Renew" in the portal.
+- Members from before this change: run `node scripts/stripe-stop-auto-renew.mjs <env file>` (dry run), then add `--apply`.
+- Renewal, failed-renewal and "cancel" wording below is out of date where it conflicts with this.
+
 ## Decisions (13 November 2026)
 
 - **Allowance per billing period: Option B**, chosen by the owner:

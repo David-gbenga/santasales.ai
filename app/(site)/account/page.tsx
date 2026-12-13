@@ -37,7 +37,7 @@ const formatDate = (iso: string | null) => (iso ? dateFormat.format(new Date(iso
 
 const STATE_LABEL: Record<MembershipState, string> = {
   active: "Active",
-  cancelling: "Cancelled — access until the end of this period",
+  cancelling: "Active — doesn't renew, so you won't be charged again",
   payment_failed: "Payment failed",
   expired: "Expired",
 };
@@ -170,7 +170,7 @@ async function Membership({ subscription }: { subscription: SubscriptionRow | nu
           <p className="mt-1 text-sm text-ink-muted">
             {plan === "yearly"
               ? `Your allowance resets every 30 days. Next reset: ${formatDate(allowance.resetsAt)}.`
-              : "Your allowance resets when your membership renews."}
+              : "Your allowance lasts until your membership ends."}
           </p>
           <ul className="mt-3 grid gap-3 sm:grid-cols-3">
             {(
@@ -206,13 +206,13 @@ async function Membership({ subscription }: { subscription: SubscriptionRow | nu
               type="submit"
               className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-semibold text-snow hover:bg-ink/90"
             >
-              {state === "payment_failed" ? "Update card" : "Manage or cancel subscription"}
+              {state === "payment_failed" ? "Update card" : "Billing and receipts"}
             </button>
           </form>
         )}
       </div>
       <p className="mt-3 text-sm text-ink-muted">
-        Card details, invoices and cancelling are handled on Stripe&rsquo;s secure billing page.
+        Premium doesn&rsquo;t renew automatically. Card details and receipts are on Stripe&rsquo;s secure billing page.
       </p>
     </section>
   );
